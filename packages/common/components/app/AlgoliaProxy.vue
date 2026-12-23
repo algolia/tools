@@ -70,7 +70,6 @@ export default {
                 }
 
                 window.currentUserEmail = json.user.email;
-                window.signature = json.signature;
                 window.imageProxy = json.imageProxy;
 
                 this.$store.commit('panels/setCurrentUserEmail', json.user.email);

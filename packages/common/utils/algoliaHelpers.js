@@ -16,7 +16,6 @@ const isLocalAppId = function (appId) {
 };
 
 const clientCache = {};
-const indexCache = {};
 
 function getHosts(appId, apikey, server) {
     if (isLocalAppId(appId)) {
@@ -56,11 +55,14 @@ export async function getClient(appId, apiKey, server, userId, noSignature) {
     if (clientCache[cacheKey]) return clientCache[cacheKey];
 
     let headers = {};
+    let isCacheable = true;
 
     if (!isLocalAppId(appId) && apiKey && noSignature !== true) {
         const signature = await getSignature(appId);
         if (signature) {
             headers["X-Algolia-Signature"] = signature;
+        } else if (window.currentUserEmail) {
+            isCacheable = false;
         }
     }
 
@@ -178,11 +180,10 @@ export async function getClient(appId, apiKey, server, userId, noSignature) {
         },
     });
 
-    clientCache[cacheKey] = client;
+    if (isCacheable) clientCache[cacheKey] = client;
     return client;
 }
 
-// todo no need to cache this, only the client matters
 export async function getSearchIndex(
     appId,
     apiKey,
@@ -191,14 +192,8 @@ export async function getSearchIndex(
     userId,
     noSignature
 ) {
-    const cacheKey = `${appId}-${apiKey}-${indexName}-${server}-${userId}-${noSignature}`;
-    if (indexCache[cacheKey]) return indexCache[cacheKey];
     const client = await getClient(appId, apiKey, server, userId, noSignature);
-    const index = client.customInitIndex(indexName);
-
-    indexCache[cacheKey] = index;
-
-    return indexCache[cacheKey];
+    return client.customInitIndex(indexName);
 }
 
 export function algoliaParams(params) {
