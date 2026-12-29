@@ -14,15 +14,12 @@
         {{ JSON.stringify(inputKey) }}:&nbsp;
       </div>
     </div>
-    <algolia-autocomplete
+    <local-autocomplete
       v-if="isEditable"
-      :app-id="algoliaAppId"
-      :api-key="algoliaApiKey"
-      index-name="metaparams"
+      :all-items="paramItems"
+      display-attribute-name="label"
+      :limit="4"
       :display-empty-query="inputKey !== 'root'"
-      display-attribute-name="camel_case_label"
-      :search-params="{ hitsPerPage: 4, ...searchFilters }"
-      :local-items="localParamItems"
       @onSelected="onSelected"
       @onBlur="inputState.setInput('none')"
     />
@@ -30,9 +27,10 @@
 </template>
 
 <script>
-import AlgoliaAutocomplete from "../../autocomplete/AlgoliaAutocomplete.vue";
+import LocalAutocomplete from "../../autocomplete/LocalAutocomplete.vue";
 import paramsSpecs from '../../../params-specs';
 import inputMixin from "../scripts/inputMixin";
+import { paramItems } from "../scripts/paramItems";
 
 const isObject = function (obj) {
     return obj && typeof obj === 'object' && obj.constructor === Object;
@@ -42,44 +40,18 @@ const cloneDefault = function (paramName) {
     return JSON.parse(JSON.stringify(paramsSpecs[paramName].default));
 };
 
-const specHasScope = function (spec, scope) {
-    return Array.isArray(spec.scope) ? spec.scope.includes(scope) : spec.scope === scope;
-};
-
 export default {
     name: 'InputParamName',
-    components: { AlgoliaAutocomplete },
+    components: { LocalAutocomplete },
     mixins: [inputMixin],
     props: ['id', 'configKey', 'inputKey', 'displayValue', 'setParamValue'],
-    data: function () {
-        return {
-            algoliaAppId: process.env.VUE_APP_APP_ID || 'X20GSLY1CL',
-            algoliaApiKey: process.env.VUE_APP_SEARCH_ONLY_API_KEY || '1809f3ac9bf77cb7ae2076f42d35fbd3',
-        };
-    },
     computed: {
         isEditable: function () {
             return this.inputState.inputKey === this.inputKey;
         },
-        searchFilters: function () {
-            if (this.configKey.startsWith('searchParams')) {
-                return { filters: 'scope:search' }
-            }
-            return { filters: 'scope:settings' }
-        },
-        localParamItems: function () {
+        paramItems: function () {
             const scope = this.configKey.startsWith('searchParams') ? 'search' : 'settings';
-            return Object.keys(paramsSpecs).filter((paramName) => {
-                return specHasScope(paramsSpecs[paramName], scope);
-            }).map((paramName) => {
-                return {
-                    ...paramsSpecs[paramName],
-                    name: paramName,
-                    param_name: paramName,
-                    type: 'param',
-                    camel_case_label: paramName,
-                };
-            });
+            return paramItems(paramsSpecs, scope);
         },
     },
     methods: {

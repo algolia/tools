@@ -1,16 +1,10 @@
 <template>
-  <algolia-autocomplete
-    ref="algoliaautocomplete"
-    :app-id="algoliaAppId"
-    :api-key="algoliaApiKey"
-    index-name="metaparams"
-    :display-empty-query="true"
+  <local-autocomplete
+    :all-items="valueItems"
     display-attribute-name="display_name"
+    :limit="8"
+    :display-empty-query="true"
     :value="value"
-    :search-params="{
-      hitsPerPage: 8,
-      filters: `type:value AND param_name:'${inputKey}'`,
-    }"
     @onSelected="onSelected"
     @onBlur="onBlur"
   />
@@ -18,17 +12,18 @@
 
 <script>
     import inputMixin from "../scripts/inputMixin";
-    import AlgoliaAutocomplete from "../../autocomplete/AlgoliaAutocomplete.vue";
+    import LocalAutocomplete from "../../autocomplete/LocalAutocomplete.vue";
+    import paramsSpecs from "../../../params-specs";
+    import { valueItems } from "../scripts/paramItems";
 
     export default {
         name: 'InputParamValue',
-        components: {AlgoliaAutocomplete},
+        components: {LocalAutocomplete},
         mixins: [inputMixin],
-        data: function () {
-            return {
-                algoliaAppId: process.env.VUE_APP_APP_ID || 'X20GSLY1CL',
-                algoliaApiKey: process.env.VUE_APP_SEARCH_ONLY_API_KEY || '1809f3ac9bf77cb7ae2076f42d35fbd3',
-            };
+        computed: {
+            valueItems: function () {
+                return valueItems(paramsSpecs, this.inputKey);
+            },
         },
         methods: {
             onBlur: function () {
